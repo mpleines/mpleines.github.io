@@ -30,5 +30,9 @@ nicht enthalten: Mit Lizenz die Webfont-Dateien nach `public/fonts/` legen und p
 
 ## Deployment
 
-Vercel: Repo importieren, Framework "Vite", Build `npm run build`, Output `dist`
-(steht auch in `vercel.json`).
+GitHub Pages: Jeder Push auf `main` startet `.github/workflows/deploy.yml`, baut die Seite
+und veröffentlicht `dist/`. Die Domain `maikpleines.com` ist in den Repo-Einstellungen unter
+Pages hinterlegt (`public/CNAME` hält sie zusätzlich fest). In den Pages-Einstellungen muss
+als Quelle "GitHub Actions" stehen.
+
+Alternative: Vercel (Framework "Vite", Build `npm run build`, Output `dist`, siehe `vercel.json`).
