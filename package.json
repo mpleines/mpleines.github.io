@@ -1,17 +1,37 @@
 {
-  "name": "portfolio-v5",
+  "name": "mpleines-portfolio",
+  "private": true,
+  "version": "1.0.0",
   "type": "module",
-  "version": "0.0.1",
   "scripts": {
-    "dev": "astro dev",
-    "start": "astro dev",
-    "build": "astro check && astro build",
-    "preview": "astro preview",
-    "astro": "astro"
+    "dev": "vp dev",
+    "build": "vp build",
+    "preview": "vp preview",
+    "check": "vp check"
   },
   "dependencies": {
-    "astro": "^4.15.1",
-    "@astrojs/check": "^0.9.3",
-    "typescript": "^5.5.4"
+    "@fontsource/jetbrains-mono": "^5.3.0",
+    "@fontsource/libron": "^5.2.2",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.0.0",
+    "@types/three": "^0.187.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^5.9.3",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000",
+    "vite-plus": "^1.10.0"
+  },
+  "overrides": {
+    "vite": "$vite",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">=22.18.0"
   }
 }
