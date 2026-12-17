@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, type ElementRef, type MutableRefObject } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Edges, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
@@ -64,11 +64,61 @@ function Cube({ position, on, onToggle, onHover }: CubeProps) {
   );
 }
 
+type SpinState = { hovering: boolean; dragging: boolean };
+
+const BASE_SPEED = 0.9; // OrbitControls-Einheit, ca. 67 s pro Umdrehung
+const RAD_PER_SPEED = (2 * Math.PI) / 60; // rad/s je Speed-Einheit
+const MAX_OMEGA = 7; // rad/s, ca. 1 Umdrehung pro Sekunde
+const RELAX = 0.7; // je kleiner, desto laenger dreht er nach
+
+// Dreh-Schwung: Wer den Wuerfel anstoesst, macht ihn schneller. Die gemessene
+// Drehgeschwindigkeit bleibt nach dem Loslassen erhalten und klingt dann
+// sanft auf die ruhige Grundgeschwindigkeit ab.
+function Spin({
+  controls,
+  state,
+  reduceMotion,
+}: {
+  controls: MutableRefObject<ElementRef<typeof OrbitControls> | null>;
+  state: MutableRefObject<SpinState>;
+  reduceMotion: boolean;
+}) {
+  const omega = useRef(0); // Azimut-Geschwindigkeit in rad/s (negativ = Autorotation)
+  const lastAz = useRef<number | null>(null);
+
+  useFrame((_, delta) => {
+    const c = controls.current;
+    if (!c || delta <= 0) return;
+    const dt = Math.min(delta, 0.1);
+
+    const az = c.getAzimuthalAngle();
+    let d = lastAz.current === null ? 0 : az - lastAz.current;
+    lastAz.current = az;
+    if (d > Math.PI) d -= 2 * Math.PI;
+    if (d < -Math.PI) d += 2 * Math.PI;
+
+    if (state.current.dragging) {
+      // Waehrend des Ziehens die tatsaechliche Geschwindigkeit mitschreiben.
+      const v = d / dt;
+      omega.current += (v - omega.current) * 0.35;
+      omega.current = Math.max(-MAX_OMEGA, Math.min(MAX_OMEGA, omega.current));
+      c.autoRotateSpeed = 0;
+      return;
+    }
+
+    const base = reduceMotion || state.current.hovering ? 0 : -BASE_SPEED * RAD_PER_SPEED;
+    omega.current += (base - omega.current) * (1 - Math.exp(-dt * RELAX));
+    c.autoRotateSpeed = -omega.current / RAD_PER_SPEED;
+  });
+
+  return null;
+}
+
 export default function CubeLattice() {
   // Index 2,2,2 ist der vordere untere Eckwuerfel, wie das blaue Feld im Logo.
   const [filled, setFilled] = useState<Set<string>>(() => new Set(['2,2,2']));
-  const [hovering, setHovering] = useState(false);
-  const [dragging, setDragging] = useState(false);
+  const controls = useRef<ElementRef<typeof OrbitControls> | null>(null);
+  const spin = useRef<SpinState>({ hovering: false, dragging: false });
 
   const reduceMotion = useMemo(
     () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -107,21 +157,23 @@ export default function CubeLattice() {
             position={c.position}
             on={filled.has(c.id)}
             onToggle={() => toggle(c.id)}
-            onHover={setHovering}
+            onHover={(h) => (spin.current.hovering = h)}
           />
         ))}
       </group>
       <OrbitControls
+        ref={controls}
         enablePan={false}
         enableZoom={false}
-        enableDamping
-        autoRotate={!reduceMotion && !hovering && !dragging}
-        autoRotateSpeed={0.9}
+        enableDamping={false}
+        autoRotate
+        autoRotateSpeed={BASE_SPEED}
         minPolarAngle={0.35}
         maxPolarAngle={Math.PI - 0.35}
-        onStart={() => setDragging(true)}
-        onEnd={() => setDragging(false)}
+        onStart={() => (spin.current.dragging = true)}
+        onEnd={() => (spin.current.dragging = false)}
       />
+      <Spin controls={controls} state={spin} reduceMotion={reduceMotion} />
     </Canvas>
   );
 }
