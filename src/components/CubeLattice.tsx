@@ -68,12 +68,13 @@ type SpinState = { hovering: boolean; dragging: boolean };
 
 const BASE_SPEED = 0.9; // OrbitControls-Einheit, ca. 67 s pro Umdrehung
 const RAD_PER_SPEED = (2 * Math.PI) / 60; // rad/s je Speed-Einheit
-const MAX_OMEGA = 7; // rad/s, ca. 1 Umdrehung pro Sekunde
-const RELAX = 0.7; // je kleiner, desto laenger dreht er nach
+const MAX_OMEGA = 16; // rad/s, ca. 2,5 Umdrehungen pro Sekunde
+const GAIN = 1.6; // wie stark jedes Drehen den Schwung erhoeht
+const RELAX = 0.22; // Reibung: je kleiner, desto laenger bleibt er schnell
 
-// Dreh-Schwung: Wer den Wuerfel anstoesst, macht ihn schneller. Die gemessene
-// Drehgeschwindigkeit bleibt nach dem Loslassen erhalten und klingt dann
-// sanft auf die ruhige Grundgeschwindigkeit ab.
+// Dreh-Schwung: Jedes Drehen addiert Geschwindigkeit, die nach dem Loslassen
+// erhalten bleibt und nur langsam durch Reibung auf die ruhige
+// Grundgeschwindigkeit zurueckgeht.
 function Spin({
   controls,
   state,
@@ -98,9 +99,9 @@ function Spin({
     if (d < -Math.PI) d += 2 * Math.PI;
 
     if (state.current.dragging) {
-      // Waehrend des Ziehens die tatsaechliche Geschwindigkeit mitschreiben.
-      const v = d / dt;
-      omega.current += (v - omega.current) * 0.35;
+      // Jedes Drehen addiert Schwung: weiter in dieselbe Richtung = immer schneller,
+      // gegen die Richtung = bremst ab.
+      omega.current += d * GAIN;
       omega.current = Math.max(-MAX_OMEGA, Math.min(MAX_OMEGA, omega.current));
       c.autoRotateSpeed = 0;
       return;
